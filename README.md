@@ -1,4 +1,4 @@
-# CLA Credit Decision Pipeline
+# CLA Credit Decision Pipeline v2
 
 **End-to-end three-stage ML pipeline for consumer credit underwriting — approval prediction,
 credit-limit tier assignment, and profitability estimation — with a polished Flask deployment.**
@@ -505,74 +505,6 @@ as writing the models — and surfaced real bugs that would have been invisible 
 | **Hyperparameter optimisation** | Optuna-based HPO for GBM and MLP; currently uses reasonable defaults |
 | **CI/CD pipeline** | GitHub Actions: run tests + pylint on every push; block merges on failures |
 
----
 
-## Portfolio Notes
 
-### Resume Bullets
 
-- **Built a three-stage credit underwriting ML pipeline** (approval, limit tier, earnings
-  estimation) in Python with strict leakage controls enforced at the code level, achieving
-  ROC-AUC 0.981 on the approval stage and R² 0.996 on earnings regression.
-
-- **Designed a 634-test suite** (94% coverage, pylint 10.00/10) including automated leakage
-  guard tests that load saved model artifacts and assert that no post-account variables appear
-  in application-time feature sets — preventing a class of silent production failure.
-
-- **Deployed a production-style Flask demo** with singleton model loading, dependency
-  injection for test isolation, four API routes, form validation, and a polished fintech
-  dashboard UI with a responsive card layout and animated result components.
-
----
-
-### LinkedIn Project Summary
-
-**CLA Credit Decision Pipeline** · ML Engineering Portfolio Project
-
-Three-stage consumer credit underwriting system built end-to-end in Python: a Random Forest
-approval classifier (ROC-AUC 0.981), a soft-voting ensemble for credit limit tier assignment
-(test macro-F1 92.2%), and a linear regression earnings estimator (R² 0.996). Key engineering
-focus: leakage prevention across pipeline stages, reproducible train/val/test splits with
-training-only SMOTE resampling, and a 634-test suite with automated artifact integrity checks.
-Deployed as a polished Flask dashboard with scenario-based EARN estimates and rule-based risk
-signal summaries.
-
-*Skills: Python · scikit-learn · Flask · pytest · SMOTE · feature engineering · ML pipeline
-design · leakage prevention · ensemble methods*
-
----
-
-### Technical Interview Explanation
-
-> *"How would you explain this project in a technical interview?"*
-
-"The project is a three-stage sequential ML pipeline for consumer credit decisions. Stage 1 is
-a binary classifier that predicts whether an applicant should be approved — Random Forest won
-on ROC-AUC. Stage 2 is a three-class classifier that assigns an approved applicant to a credit
-limit tier; I used a soft-voting ensemble because the minority class was severely imbalanced
-and any single model struggled with it. Stage 3 is a regression that estimates expected
-earnings — it turned out to be nearly perfectly linear, so OLS won.
-
-The most important engineering challenge was leakage prevention. Several features in the
-dataset — account balance, delinquency history, bankruptcy flag — only exist after an account
-has been open for months. Including them in the Stage 1 model would have inflated accuracy
-dramatically on training data but caused immediate failure in production. I enforced the
-separation by declaring explicit forbidden-column sets per stage and writing automated tests
-that load the saved model artifacts after training and assert that no forbidden columns appear
-in the feature lists. That means the leakage check runs on every CI pass, not just when
-someone remembers to look.
-
-I also paid attention to the resampling order: SMOTE was applied only to the Stage 2
-*training* split, never to validation or test. If you resample before splitting, synthetic
-minority examples can bleed into your evaluation sets and give you falsely optimistic
-macro-F1 scores.
-
-The Flask deployment uses a factory pattern with dependency injection — `create_app` accepts
-an optional predictor object, which lets the 59 Flask tests run against a mock predictor
-without touching the filesystem at all."
-
----
-
-## License
-
-MIT
