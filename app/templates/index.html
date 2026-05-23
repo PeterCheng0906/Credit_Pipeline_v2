@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CLA Credit Decision · AI Underwriting Demo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <!-- ── Header ──────────────────────────────────────────────────── -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="/" class="logo">
+        <div class="logo-badge">C</div>
+        <span class="logo-text">CLA <span class="logo-accent">Credit</span></span>
+      </a>
+      <nav class="header-nav">
+        <a href="/health"     class="nav-link" target="_blank" rel="noopener">Health</a>
+        <a href="/model-info" class="nav-link" target="_blank" rel="noopener">Model Info</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ── Hero ────────────────────────────────────────────────────── -->
+  <section class="hero">
+    <h1 class="hero-title">AI Credit Decision Engine</h1>
+    <p class="hero-subtitle">
+      Three-stage underwriting &mdash; approval &rarr; credit limit &rarr; earnings estimate
+    </p>
+  </section>
+
+  <!-- ── Main content ─────────────────────────────────────────────── -->
+  <main class="page-body">
+    <div class="layout-two-col">
+
+      <!-- ── Application form card ─────────────────────────────── -->
+      <div class="card">
+
+        <!-- Preset quick-fill -->
+        <div class="presets-section">
+          <span class="presets-label">Quick fill</span>
+          <div class="presets-group">
+            <button type="button" class="preset-btn preset-strong"
+                    onclick="fillExample('strong')"
+                    title="{{ examples.strong.desc }}">
+              ✓ {{ examples.strong.label }}
+            </button>
+            <button type="button" class="preset-btn preset-borderline"
+                    onclick="fillExample('borderline')"
+                    title="{{ examples.borderline.desc }}">
+              ~ {{ examples.borderline.label }}
+            </button>
+            <button type="button" class="preset-btn preset-risky"
+                    onclick="fillExample('risky')"
+                    title="{{ examples.risky.desc }}">
+              ✕ {{ examples.risky.label }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Form body -->
+        <form method="POST" action="/predict" id="credit-form" novalidate>
+          <div class="form-body">
+            <div class="form-section-label">Applicant Profile</div>
+
+            <div class="form-grid">
+
+              <!-- AGE -->
+              <div class="form-group">
+                <label class="form-label" for="field-AGE">
+                  Age
+                  <span class="form-hint">years</span>
+                </label>
+                <input
+                  class="form-input" type="number" id="field-AGE" name="AGE"
+                  min="18" max="100" step="1" placeholder="e.g. 30"
+                  required>
+              </div>
+
+              <!-- INC -->
+              <div class="form-group">
+                <label class="form-label" for="field-INC">
+                  Income
+                  <span class="form-hint">monthly income ($)</span>
+                </label>
+                <input
+                  class="form-input" type="number" id="field-INC" name="INC"
+                  min="0" step="100" placeholder="e.g. 4500"
+                  required>
+              </div>
+
+              <!-- ED -->
+              <div class="form-group">
+                <label class="form-label" for="field-ED">Education</label>
+                <div class="select-wrapper">
+                  <select class="form-select" id="field-ED" name="ED" required>
+                    <option value="">— select —</option>
+                    <option value="1">1 · High school or below</option>
+                    <option value="2">2 · Some college</option>
+                    <option value="3">3 · Bachelor's degree</option>
+                    <option value="4">4 · Graduate degree</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- MOB -->
+              <div class="form-group">
+                <label class="form-label" for="field-MOB">
+                  Months on Books
+                  <span class="form-hint">credit history length</span>
+                </label>
+                <input
+                  class="form-input" type="number" id="field-MOB" name="MOB"
+                  min="0" step="1" placeholder="e.g. 24"
+                  required>
+              </div>
+
+              <!-- OATL -->
+              <div class="form-group">
+                <label class="form-label" for="field-OATL">
+                  Open Trade Lines
+                  <span class="form-hint">active credit accounts</span>
+                </label>
+                <input
+                  class="form-input" type="number" id="field-OATL" name="OATL"
+                  min="0" step="1" placeholder="e.g. 2"
+                  required>
+              </div>
+
+              <!-- UTL -->
+              <div class="form-group">
+                <label class="form-label" for="field-UTL">
+                  Utilization Ratio
+                  <span class="form-hint">0.00 – 1.00</span>
+                </label>
+                <input
+                  class="form-input" type="number" id="field-UTL" name="UTL"
+                  min="0" max="1" step="0.01" placeholder="e.g. 0.25"
+                  required>
+              </div>
+
+              <!-- AL -->
+              <div class="form-group">
+                <label class="form-label" for="field-AL">
+                  Avg Balance / Line
+                  <span class="form-hint">account line measure ($)</span>
+                </label>
+                <input
+                  class="form-input" type="number" id="field-AL" name="AL"
+                  min="0" step="100" placeholder="e.g. 1200"
+                  required>
+              </div>
+
+              <!-- OWN -->
+              <div class="form-group">
+                <label class="form-label" for="field-OWN">Home Ownership</label>
+                <div class="select-wrapper">
+                  <select class="form-select" id="field-OWN" name="OWN" required>
+                    <option value="">— select —</option>
+                    <option value="0">0 · Renting</option>
+                    <option value="1">1 · Own / Mortgage</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- DEL -->
+              <div class="form-group">
+                <label class="form-label" for="field-DEL">
+                  Delinquencies
+                  <span class="form-hint">count of past events</span>
+                </label>
+                <input
+                  class="form-input" type="number" id="field-DEL" name="DEL"
+                  min="0" step="1" placeholder="e.g. 0"
+                  required>
+              </div>
+
+              <!-- NSF -->
+              <div class="form-group">
+                <label class="form-label" for="field-NSF">
+                  NSF Events
+                  <span class="form-hint">non-sufficient funds</span>
+                </label>
+                <input
+                  class="form-input" type="number" id="field-NSF" name="NSF"
+                  min="0" step="1" placeholder="e.g. 0"
+                  required>
+              </div>
+
+            </div>{# /form-grid #}
+          </div>{# /form-body #}
+
+          <div class="form-footer">
+            <button type="submit" class="submit-btn">
+              <span>Evaluate Application</span>
+              <span class="btn-arrow">&rarr;</span>
+            </button>
+          </div>
+        </form>
+
+      </div>{# /card #}
+
+      <!-- ── Sidebar info ─────────────────────────────────────── -->
+      <aside class="card info-card">
+        <div class="card-header">
+          <div class="card-icon icon-blue">⬡</div>
+          <span class="card-header-title">Pipeline Stages</span>
+        </div>
+        <div class="card-body">
+          <ol class="pipeline-steps">
+            <li class="pipeline-step">
+              <span class="step-num">1</span>
+              <div class="step-content">
+                <div class="step-title">Approval Decision</div>
+                <div class="step-desc">
+                  Random Forest classifier &mdash; outputs approval probability
+                  and yes/no decision at optimised threshold.
+                </div>
+              </div>
+            </li>
+            <li class="pipeline-step">
+              <span class="step-num">2</span>
+              <div class="step-content">
+                <div class="step-title">Credit Limit Tier</div>
+                <div class="step-desc">
+                  Ensemble classifier &mdash; assigns approved applications to
+                  L1 000 / L5 000 / L10 000 limit buckets.
+                </div>
+              </div>
+            </li>
+            <li class="pipeline-step">
+              <span class="step-num">3</span>
+              <div class="step-content">
+                <div class="step-title">Earnings Estimate</div>
+                <div class="step-desc">
+                  Linear regression &mdash; estimates expected account earnings
+                  under scenario defaults (BAL=0, BK=0).
+                </div>
+              </div>
+            </li>
+          </ol>
+
+          <div class="data-note">
+            <p>
+              <strong>Demo note:</strong> Stage 3 earnings use scenario defaults
+              because BAL and BK are post-account variables unavailable
+              at application time.
+            </p>
+          </div>
+        </div>
+      </aside>
+
+    </div>{# /layout-two-col #}
+  </main>
+
+  <!-- ── Footer ──────────────────────────────────────────────────── -->
+  <footer class="site-footer">
+    CLA Credit Decision Pipeline &mdash; AI underwriting demo &middot;
+    Not a real credit decision system
+  </footer>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

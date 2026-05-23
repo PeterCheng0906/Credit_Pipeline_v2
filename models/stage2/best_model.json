@@ -1,0 +1,57 @@
+{
+  "model_name": "ensemble",
+  "stage": 2,
+  "target": "LIMIT",
+  "feature_columns": [
+    "AGE",
+    "INC",
+    "ED",
+    "MOB",
+    "OATL",
+    "UTL",
+    "AL",
+    "OWN",
+    "DEL",
+    "NSF",
+    "log_INC",
+    "no_credit_history",
+    "high_utl",
+    "has_delinquency",
+    "has_nsf",
+    "DEL_bin",
+    "AGE_bin"
+  ],
+  "limit_labels": [
+    "L1000",
+    "L5000",
+    "L10000"
+  ],
+  "best_val_macro_f1": 0.8523391812865498,
+  "test_metrics": {
+    "accuracy": 0.9649122807017544,
+    "macro_f1": 0.9219489120151372,
+    "weighted_f1": 0.9649122807017544,
+    "macro_precision": 0.9219489120151372,
+    "macro_recall": 0.9219489120151372,
+    "per_class": {
+      "L1000": {
+        "precision": 0.7857142857142857,
+        "recall": 0.7857142857142857,
+        "f1": 0.7857142857142857
+      },
+      "L5000": {
+        "precision": 0.9801324503311258,
+        "recall": 0.9801324503311258,
+        "f1": 0.9801324503311258
+      },
+      "L10000": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    },
+    "roc_auc_ovr": 0.9960417558004768
+  },
+  "saved_at": "2026-05-22T15:40:28.647949",
+  "sklearn_version": "1.5.1"
+}

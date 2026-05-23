@@ -1,0 +1,38 @@
+{
+  "model_name": "linear_regression",
+  "stage": 3,
+  "target": "EARN",
+  "feature_columns": [
+    "AGE",
+    "INC",
+    "ED",
+    "MOB",
+    "OATL",
+    "UTL",
+    "AL",
+    "OWN",
+    "DEL",
+    "NSF",
+    "log_INC",
+    "no_credit_history",
+    "high_utl",
+    "has_delinquency",
+    "has_nsf",
+    "DEL_bin",
+    "AGE_bin",
+    "LIMIT",
+    "DEL12",
+    "BK",
+    "BAL"
+  ],
+  "best_val_rmse": 4.687756538235019,
+  "test_metrics": {
+    "mae": 3.742067916034508,
+    "rmse": 4.6993756265741125,
+    "r2": 0.9956769227854004,
+    "mean_residual": -0.008294367335444456,
+    "model_name": "linear_regression"
+  },
+  "saved_at": "2026-05-22T15:40:30.387350",
+  "sklearn_version": "1.5.1"
+}

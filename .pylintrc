@@ -1,0 +1,46 @@
+[MASTER]
+jobs=1
+persistent=yes
+
+[MESSAGES CONTROL]
+disable=
+    C0103,
+    R0914,
+    W0511,
+    C0415,
+    R0801,
+    W0212,
+    C0413,
+    R0917
+
+[FORMAT]
+max-line-length=100
+indent-string='    '
+
+[DESIGN]
+max-args=10
+max-attributes=12
+max-bool-expr=5
+max-branches=12
+max-locals=20
+max-parents=7
+max-public-methods=20
+max-returns=6
+max-statements=120
+min-public-methods=1
+
+[TYPECHECK]
+generated-members=numpy.*,pandas.*
+ignored-modules=numpy,pandas,sklearn,scipy
+
+[BASIC]
+good-names=X,y,n,k,df,i,j,e,f,lr,cv,ax,fig
+module-naming-style=snake_case
+
+[IMPORTS]
+known-third-party=numpy,pandas,sklearn,matplotlib,seaborn,flask,joblib,yaml,scipy
+
+[SIMILARITIES]
+min-similarity-lines=6
+ignore-comments=yes
+ignore-docstrings=yes

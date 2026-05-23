@@ -1,0 +1,266 @@
+# ============================================================
+# CLA Credit Decision Pipeline — Master Configuration
+# ============================================================
+# All paths, seeds, feature scopes, hyperparameters, and
+# evaluation settings live here. No values are hardcoded in
+# source files — they are always loaded via src/utils/config_loader.py.
+# ============================================================
+
+random_seed: 42
+
+# ------------------------------------------------------------
+# Paths (relative to project root)
+# ------------------------------------------------------------
+paths:
+  raw_data:           "data/raw/CreditData.csv"
+  processed_data_dir: "data/processed"
+  splits_dir:         "data/splits"
+  models_dir:         "models"
+  reports_dir:        "reports"
+  figures_dir:        "reports/figures"
+
+# ------------------------------------------------------------
+# Dataset schema
+# ------------------------------------------------------------
+data:
+  expected_columns:
+    - AGE
+    - INC
+    - ED
+    - MOB
+    - OATL
+    - UTL
+    - AL
+    - OWN
+    - DEL
+    - NSF
+    - ACCEPT
+    - LIMIT
+    - DEL12
+    - BK
+    - BAL
+    - EARN
+  expected_rows: 1500
+  imputation:
+    INC: "median"      # Missing income → median of observed
+    UTL: 0.0           # Missing utilization → 0 (no credit activity)
+    AL:  0.0           # Missing avg balance → 0
+    DEL: 0.0           # Missing delinquencies → 0
+    NSF: 0.0           # Missing NSF events → 0
+
+# ------------------------------------------------------------
+# Train / Validation / Test split ratios
+# ------------------------------------------------------------
+splits:
+  train_ratio: 0.70
+  val_ratio:   0.15
+  test_ratio:  0.15
+  # Ratios must sum to 1.0. Splits are stratified on the target column.
+
+# ------------------------------------------------------------
+# Stage 1 — Approval Prediction (target: ACCEPT)
+# ------------------------------------------------------------
+stages:
+  stage1:
+    target: "ACCEPT"
+    # Leakage guardrail: these columns must never appear in Stage 1 features.
+    # Enforced at runtime by stage1_features.build_stage1_features().
+    forbidden_features:
+      - EARN
+      - BAL
+      - BK
+      - DEL12
+      - LIMIT
+    raw_features:
+      - AGE
+      - INC
+      - ED
+      - MOB
+      - OATL
+      - UTL
+      - AL
+      - OWN
+      - DEL
+      - NSF
+    engineered_features:
+      - log_INC
+      - no_credit_history
+      - high_utl
+      - DEL_bin
+      - AGE_bin
+    class_weight: "balanced"
+    filter: null   # All rows used for Stage 1
+
+  # ----------------------------------------------------------
+  # Stage 2 — Credit Limit Tier Prediction (target: LIMIT)
+  # ----------------------------------------------------------
+  stage2:
+    target: "LIMIT"
+    # Input population: approved applicants only.
+    filter: "ACCEPT == 1 and LIMIT.notna()"
+    limit_classes:
+      - 1000
+      - 5000
+      - 10000
+    limit_labels:
+      1000:  "L1000"
+      5000:  "L5000"
+      10000: "L10000"
+    # Leakage guardrail: same post-account variables as Stage 1 are forbidden.
+    # Additionally ACCEPT is forbidden (it's a filter condition, not a feature).
+    forbidden_features:
+      - EARN
+      - BAL
+      - BK
+      - DEL12
+      - ACCEPT
+    raw_features:
+      - AGE
+      - INC
+      - ED
+      - MOB
+      - OATL
+      - UTL
+      - AL
+      - OWN
+      - DEL
+      - NSF
+    engineered_features:
+      - log_INC
+      - no_credit_history
+      - high_utl
+      - DEL_bin
+      - AGE_bin
+    resampling:
+      strategy: "oversample"   # Options: oversample, smote, none
+      random_state: 42
+      # CRITICAL: Resampling applied ONLY to training data after splitting.
+
+  # ----------------------------------------------------------
+  # Stage 3 — Profitability / Earnings Prediction (target: EARN)
+  # ----------------------------------------------------------
+  stage3:
+    target: "EARN"
+    filter: "ACCEPT == 1 and EARN.notna()"
+    # Post-account variables ARE permitted in Stage 3.
+    # These are observable after account activation.
+    raw_features:
+      - AGE
+      - INC
+      - ED
+      - MOB
+      - OATL
+      - UTL
+      - AL
+      - OWN
+      - DEL
+      - NSF
+      - LIMIT
+      - DEL12
+      - BK
+      - BAL
+    engineered_features:
+      - log_INC
+      - no_credit_history
+      - high_utl
+      - DEL_bin
+      - AGE_bin
+    profit_targets:
+      Profit_v1: "EARN - BAL * BK"    # Analysis only — not deployed
+      Profit_v2: "EARN if BK==0 else EARN - BAL"
+
+# ------------------------------------------------------------
+# Feature Engineering Thresholds
+# ------------------------------------------------------------
+feature_engineering:
+  high_utl_threshold: 0.3
+  del_bin_breaks:     [0, 0, 2]   # 0 / 1-2 / 3+
+  del_bin_labels:     ["no_delinquency", "some_delinquency", "high_delinquency"]
+  age_bin_breaks:     [0, 25, 35]  # <25 / 25-35 / 35+
+  age_bin_labels:     ["under_25", "25_35", "over_35"]
+
+# ------------------------------------------------------------
+# Model Hyperparameters
+# ------------------------------------------------------------
+models:
+  stage1:
+    logistic_regression:
+      C: 1.0
+      max_iter: 1000
+      solver: "lbfgs"
+      class_weight: "balanced"
+    decision_tree:
+      max_depth: 5
+      min_samples_leaf: 10
+      class_weight: "balanced"
+    random_forest:
+      n_estimators: 200
+      max_depth: 10
+      min_samples_leaf: 5
+      class_weight: "balanced"
+    gradient_boosting:
+      n_estimators: 200
+      max_depth: 4
+      learning_rate: 0.05
+      subsample: 0.8
+
+  stage2:
+    multinomial_lr:
+      C: 1.0
+      max_iter: 1000
+      solver: "lbfgs"
+      multi_class: "multinomial"
+    random_forest:
+      n_estimators: 200
+      max_depth: 10
+      min_samples_leaf: 3
+    gradient_boosting:
+      n_estimators: 200
+      max_depth: 4
+      learning_rate: 0.05
+    neural_net:
+      hidden_layer_sizes: [64, 32]
+      activation: "relu"
+      alpha: 0.001
+      max_iter: 500
+      early_stopping: true
+      validation_fraction: 0.1
+      n_iter_no_change: 10
+    ensemble:
+      voting: "soft"   # Soft voting over multinomial_lr, random_forest, gradient_boosting
+
+  stage3:
+    linear_regression: {}
+    ridge:
+      alpha: 1.0
+    random_forest:
+      n_estimators: 200
+      max_depth: 10
+      min_samples_leaf: 5
+    gradient_boosting:
+      n_estimators: 200
+      max_depth: 4
+      learning_rate: 0.05
+
+# ------------------------------------------------------------
+# Evaluation Settings
+# ------------------------------------------------------------
+evaluation:
+  stage1:
+    primary_metric: "roc_auc"
+    threshold_sweep:
+      min: 0.10
+      max: 0.90
+      step: 0.05
+  stage2:
+    primary_metric: "macro_f1"
+  stage3:
+    primary_metric: "rmse"
+
+# ------------------------------------------------------------
+# Logging
+# ------------------------------------------------------------
+logging:
+  level: "INFO"
+  format: "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
+  datefmt: "%Y-%m-%d %H:%M:%S"
